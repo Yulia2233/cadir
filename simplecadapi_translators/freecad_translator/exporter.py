@@ -47,26 +47,24 @@ def export_freecad_script_to_fcstd(
         "_save_fcstd_with_gui_visibility(OUTPUT_PATH)\n"
         "print(OUTPUT_PATH)\n"
     )
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix="_simplecad_freecad_export.py", delete=False
-    ) as handle:
-        temp_script_path = handle.name
-        handle.write(script)
-        handle.write(save_tail)
-
-    completed = subprocess.run(
-        [freecad_executable, temp_script_path],
-        check=True,
-        text=True,
-        capture_output=True,
-    )
+    with tempfile.TemporaryDirectory() as directory:
+        temp_script_path = os.path.join(directory, "simplecad_freecad_export.py")
+        with open(temp_script_path, "w", encoding="utf-8") as handle:
+            handle.write(script)
+            handle.write(save_tail)
+        # FreeCADCmd can emit local-codepage paths even when Python uses UTF-8.
+        completed = subprocess.run(
+            [freecad_executable, temp_script_path],
+            check=True,
+            capture_output=True,
+        )
     if (
         not os.path.exists(resolved_output_path)
         or os.path.getsize(resolved_output_path) <= 0
     ):
         raise RuntimeError(
             "FreeCAD export completed without creating a non-empty .FCStd file. "
-            f"stderr={completed.stderr.strip()!r}"
+            f"stderr={completed.stderr.decode(errors='replace').strip()!r}"
         )
     return output_path
 
