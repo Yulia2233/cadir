@@ -1,0 +1,8 @@
+CADIR
+
+The platform adapters, capability audit, Boolean input resolution and regression
+tests were extracted from PhySpace/SimpleCADAPI (Apache License 2.0),
+revision 1a627c15554a9a3d09cb23ada69867d56d5988d6.
+Source paths: tools/cross_backend and src/simplecadapi/recording/boolean_operands.py.
+The independent distribution adapts SDK imports, packaging and integration.
+The upstream SDK is installed separately.

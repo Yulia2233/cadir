@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.zip binary
+*.f3d binary
+*.FCStd binary
+*.SLDPRT binary
+*.gz binary
