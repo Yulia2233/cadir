@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild app.js --bundle --minify --charset=utf8 --outfile=bundle.js --legal-comments=linked",
+    "check": "node check.cjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "lucide": "^1.91.0",
+    "three": "^0.187.0"
+  }
+}

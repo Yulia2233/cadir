@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CADIR Atlas · 跨平台 API 映射</title><link rel="stylesheet" href="style.css"></head>
+<body><header>
+<button id="menu" aria-label="目录"></button>
+<button id="brand"><canvas id="mark" width="80" height="80"></canvas>CADIR <b>Atlas</b></button>
+<nav><button id="detail" class="active">接口对照</button><button id="overview">映射总表</button><button id="benchmark">模型实测</button></nav>
+<span class="version">SDK 2.3.0.post1</span>
+<button id="about" title="版本与验证范围"></button><button id="export"></button>
+</header>
+<div id="wrap">
+<aside><div class="filters"><label id="searchbox"><span id="searchicon"></span><input id="q" type="search" placeholder="查找接口、参数或方法" aria-label="搜索接口"></label><div class="row"><select id="group" aria-label="操作类别"></select><select id="filter" aria-label="映射状态"><option value="">全部状态</option><option value="verified">几何核验通过</option><option value="deviation">几何偏差</option><option value="static">含独立几何</option><option value="editable">有改参通过项</option><option value="rejected">修改受限</option><option value="unverified">对应待确认</option><option value="both">两端有模型</option><option value="fc">有 FreeCAD 模型</option><option value="sw">有 SolidWorks 模型</option><option value="fusion_draft">Fusion 映射草案</option><option value="partial">部分映射</option><option value="missing">未支持</option><option value="script">仅有脚本</option></select></div></div><div id="list"></div><div id="count"></div></aside>
+<main id="main"><article id="doc">
+<div id="heading"></div>
+<section class="stage">
+<div id="viewport">
+<div id="tabs"></div><div id="tools"></div><div id="axis"></div>
+<div id="dimensions"></div><div id="empty" hidden></div>
+</div>
+<div id="program"><div id="codetabs"></div><pre id="code"></pre><div id="sourceinfo"></div></div>
+</section>
+<section id="routes"></section>
+<section id="parameters"></section>
+<section id="trace"></section></article>
+<section id="matrix" hidden></section></main></div>
+<dialog id="modal"></dialog><div role="status" id="toast"></div>
+<dialog id="benchReport" aria-labelledby="benchTitle"></dialog>
+<script src="data/examples.js"></script>
+<script src="data/meshes.js"></script>
+<script src="bundle.js"></script></body></html>

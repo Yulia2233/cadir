@@ -4,3 +4,6 @@
 *.FCStd binary
 *.SLDPRT binary
 *.gz binary
+website/bundle.js linguist-generated=true -diff
+website/data/examples.js -diff
+website/data/meshes.js -diff
