@@ -25,6 +25,34 @@
 
 旧归档不会自动更新。已经打开的旧件可先执行“全部计算”，再按 F6 全部缩放，确认几何完整后另存为新的 Fusion 归档。
 
+## 时间线和实体名称
+
+从 v0.2.0 起，可在 Fusion 浏览器中查看零件、草图、构造几何的名称。将鼠标停在时间线图标上可查看特征名。以 Atlas 的法兰为例，`Cylinder · bolt` 表示程序中赋给 `bolt` 的圆柱，`Profile · Cylinder · bolt` 是它的轮廓草图，`Circular Pattern · ring` 是沿圆周布置孔位的阵列。原生特征类型和参数表达式仍由几何重建过程决定。
+
+- 操作名与 FreeCAD 共用[操作名称表](../simplecadapi_translators/operation_labels.py)。零件和草图优先使用显式名称。零件未给出名称时先用零件标识。
+- 其余操作优先采用源程序中的赋值变量。缺少变量时依次查找操作名称参数和 `role.`、`anchor.`、`group.` 标签。没有这些信息时只显示操作类型。重复的名称按生成顺序追加 `(2)`、`(3)`。
+- 一个操作可能生成多个时间线条目，例如创建圆柱的轮廓和拉伸。共用同一草图的轮廓边合并显示。没有单独生成原生特征的约束和选边记录不会额外占用时间线。
+
+[Fusion 命名模块](../simplecadapi_translators/fusion_translator/semantic.py) 在绑定尺寸后再改名。可从原生对象的 `CADIR` 属性组读取来源。下面的代码可在 Fusion Python 脚本的 `run(context)` 内执行。
+
+```python
+import adsk.core
+import adsk.fusion
+
+app = adsk.core.Application.get()
+design = adsk.fusion.Design.cast(app.activeProduct)
+for item in design.timeline:
+    entity = item.entity
+    if entity is None:
+        continue
+    source = entity.attributes.itemByName("CADIR", "node_id")
+    operation = entity.attributes.itemByName("CADIR", "operation")
+    if source and operation:
+        app.log(f"{item.name} | {operation.value} | {source.value}")
+```
+
+属性记录生成该项的源节点，便于对照清单。多个节点合成一个特征时，完整依赖仍需查看原始 CADIR 图。改名不会给固定曲面增加可编辑尺寸。
+
 ## 例子与边界
 
 长方体通过共享四个角点的草图线、水平与垂直约束、对角线中点约束以及拉伸生成。Fusion 内部长度使用厘米，源端 48 mm 转为 4.8 cm。按字段区分角度、长度和无量纲参数。对复杂裁剪曲面，检查 [曲面基函数处理](../simplecadapi_translators/fusion_translator/surface_basis.py)、[裁剪](../simplecadapi_translators/fusion_translator/surface_trims.py) 和 [曲面组](../simplecadapi_translators/fusion_translator/panels.py)。固定曲面的控制网未必有独立的原生尺寸。

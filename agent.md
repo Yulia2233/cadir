@@ -10,6 +10,7 @@
 | 引用定义、图输入错误 | `product_graph.py`、`boolean_operands.py`、`brep_regions.py`。区分定义 ID、节点 ID 和具体输出 |
 | FreeCAD 或 SolidWorks 增加操作 | `operation_registry.py`、目标目录的 `emitters/`、`translator.py` 和 `runtime/`。注册项和实际处理方法都要检查 |
 | Fusion 增加操作 | `fusion_translator/translator.py` 生成离线清单，`runtime.py` 的 `FusionGraphRebuilder._emit` 分派。检查 `capabilities.py`、`scheduling.py` 和专用几何模块 |
+| Fusion 首次显示与命名 | `fusion_translator/display.py` 准备视图，`fusion_translator/semantic.py` 记录时间线与来源。与 FreeCAD 共用 `operation_labels.py`，修改后检查两个平台的命名测试 |
 | 选面或选边不稳定 | `geometry_signature.py` 的候选筛选、唯一性、边组匹配及各平台签名提取。修改共享逻辑后复测三个平台 |
 | 脚本有结果，原生模型错误 | FreeCAD 的文档属性和重算、SolidWorks 的 `runtime/model.py`、Fusion 的 `runtime.py` 及时间线 |
 | 文档或网页更新 | [网站维护](website/README.md)、`website/data/rows.json` 和 `tools/build_docs.py` |
@@ -24,6 +25,8 @@
 4. 用最小零件添加失败回归测试，修复对应模块。优先使用可编辑草图、特征和尺寸。原生 API 有限制时写明平台版本、最小复现和受限参数。固定几何、仅元数据、未验证三种情况要分开记录。
 5. 验证生成脚本或清单，再在目标软件重建、保存、关闭、重开、重算。检查几何有效性。编辑测试要修改原生参数、读回并确认下游的预期变化。只做过离线检查时，明确写清范围。
 6. 更新平台映射和测试证据。不要修改历史评测分母、用缺失数据填高分或把单件通过扩展为整类通过。没有新实测时保留原记录的验证范围。
+
+Fusion 归档首次打开时先截图，核对实体可见性和 `meshManager.displayMeshes`，再执行重算。直接在重开后调用 `computeAll()` 可能掩盖初始视图为空的问题。改动命名时，另查重开后的时间线名称、特征类型、`CADIR` 属性和驱动尺寸。保留重建时供约束使用的临时草图名，待几何构建完成后统一命名。
 
 ## 接入新 API
 

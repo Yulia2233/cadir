@@ -68,6 +68,15 @@ python -m venv .venv
 | [SolidWorks](docs/SolidWorks.md) | 在安装并授权对应版本的 Windows 上执行生成的 COM 脚本，输出 `.SLDPRT` | [编译器](simplecadapi_translators/solidworks_translator/translator.py) |
 | [Autodesk Fusion](docs/Fusion.md) | 生成脚本目录，在 Fusion 的“脚本和附加模块”中运行并导出 `.f3d` | [清单生成](simplecadapi_translators/fusion_translator/translator.py) · [重建](simplecadapi_translators/fusion_translator/runtime.py) |
 
+## Fusion 版本
+
+| 版本 | 打开文件后的变化 |
+|---|---|
+| [v0.1.1](https://github.com/Yulia2233/cadir/tree/v0.1.1) | 导出前准备好视图和实体显示网格。批处理重开归档后，在第一次重算前检查显示状态 |
+| [v0.2.0](https://github.com/Yulia2233/cadir/tree/v0.2.0) | 保留上述修复，按源操作和程序里的名字标注时间线、草图、构造几何和结果实体。参见 [Fusion 命名规则](docs/Fusion.md#时间线和实体名称) |
+
+推荐使用 v0.2.0。已有的归档不会随适配器升级自动变化。要生成带源操作名称的文件，请用新版本从原始包或程序重新生成脚本，在 Fusion 中运行并导出新的 `.f3d`。
+
 ## 查询映射与验证
 
 下载或克隆整个仓库，双击 [website/index.html](website/index.html) 即可离线打开 **CADIR Atlas**。GitHub 文件预览只显示源码。按接口名搜索，切换源模型和三个平台的视图，查看参数映射、编辑证据及示例文件。网站收录 199 条记录，包含内部选择操作。多个记录可共用同一示例。站内实测来自随仓库保存的历史数据，单个示例通过不能推断所有输入和参数均可编辑。
