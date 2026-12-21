@@ -5,53 +5,9 @@ from __future__ import annotations
 from typing import Any, Dict, Iterable, List, Sequence, Set
 
 from simplecadapi._cpp import OperationGraph, OperationNode
+from ..operation_labels import operation_label, semantic_tag, unique_label
 from .analysis import unwrap_transparent_geometry_node
 
-
-_OPERATION_LABELS: Dict[str, str] = {
-    "make_box_rsolid": "Box",
-    "make_cylinder_rsolid": "Cylinder",
-    "make_cone_rsolid": "Cone",
-    "make_sphere_rsolid": "Sphere",
-    "make_point_rvertex": "Point",
-    "make_line_redge": "Line",
-    "make_circle_redge": "Circle",
-    "make_angle_arc_redge": "Arc",
-    "make_three_point_arc_redge": "Three Point Arc",
-    "make_spline_redge": "Spline",
-    "make_helix_redge": "Helix",
-    "make_wire_from_edges_rwire": "Profile",
-    "make_face_from_wire_rface": "Profile",
-    "make_face_from_wires_rface": "Profile",
-    "make_sketch_rsketch": "Sketch",
-    "make_wire_from_sketch_rwire": "Sketch",
-    "make_face_from_sketch_rface": "Sketch",
-    "make_extrude_rsolid": "Extrude",
-    "make_revolve_rsolid": "Revolve",
-    "make_loft_rsolid": "Loft",
-    "make_sweep_rsolid": "Sweep",
-    "make_twisted_sweep_rsolid": "Twisted Sweep",
-    "make_cut_rsolid": "Cut",
-    "make_union_rsolid": "Union",
-    "make_intersect_rsolid": "Intersection",
-    "make_2d_cut_rface": "Profile Cut",
-    "make_2d_union_rface": "Profile Union",
-    "make_2d_intersect_rface": "Profile Intersection",
-    "make_fillet_rsolid": "Fillet",
-    "make_chamfer_rsolid": "Chamfer",
-    "make_shell_rsolid": "Shell",
-    "make_mirror_rshape": "Mirror",
-    "make_translate_rshape": "Move",
-    "make_rotate_rshape": "Rotate",
-    "make_part_rpart": "Part",
-    "make_assembly_rassembly": "Assembly",
-    "make_add_component_rassembly": "Component",
-    "make_place_component_rassembly": "Component Placement",
-    "make_material_rmaterial": "Material",
-    "make_placement_rplacement": "Placement",
-    "make_identity_placement_rplacement": "Placement",
-    "make_compound_from_assembly_rcompound": "Assembly Result",
-}
 
 _PRODUCT_OPS = {
     "make_part_rpart",
@@ -91,33 +47,6 @@ _ASSEMBLY_PROJECTION_OPS = {"make_compound_from_assembly_rcompound"}
 _METADATA_ONLY_OPS = {"apply_tag_rselection"}
 
 
-def _operation_label(op: str) -> str:
-    known = _OPERATION_LABELS.get(str(op))
-    if known:
-        return known
-    token = str(op)
-    if token.startswith("make_"):
-        token = token[5:]
-    for suffix in (
-        "_rsolid",
-        "_rface",
-        "_rwire",
-        "_redge",
-        "_rvertex",
-        "_rshape",
-        "_rsketch",
-        "_rselection",
-        "_rassembly",
-        "_rpart",
-        "_rcompound",
-    ):
-        if token.endswith(suffix):
-            token = token[: -len(suffix)]
-            break
-    words = [word for word in token.split("_") if word]
-    return " ".join(word.capitalize() for word in words) or "Operation"
-
-
 def _source(node: OperationNode) -> Dict[str, Any]:
     return dict(node.source) if isinstance(node.source, dict) else {}
 
@@ -151,15 +80,6 @@ def _explicit_name(nodes: Sequence[OperationNode]) -> str:
             value = node.params.get(key)
             if value is not None and str(value).strip():
                 return str(value).strip()
-    return ""
-
-
-def _semantic_tag(nodes: Sequence[OperationNode]) -> str:
-    tags = sorted({str(tag) for node in nodes for tag in node.tags})
-    for prefix in ("role.", "anchor.", "group."):
-        for tag in tags:
-            if tag.startswith(prefix) and len(tag) > len(prefix):
-                return tag[len(prefix) :].replace(".", " ")
     return ""
 
 
@@ -213,17 +133,10 @@ def _preferred_label(
     if explicit:
         return explicit
     semantic_nodes = [node for node in nodes if node.op not in _METADATA_ONLY_OPS]
-    tag = _semantic_tag(semantic_nodes)
+    tag = semantic_tag(str(tag) for node in semantic_nodes for tag in node.tags)
     if tag:
         return tag
-    return _operation_label(representative.op)
-
-
-def _unique_label(base: str, counts: Dict[str, int]) -> str:
-    normalized = str(base).strip() or "Operation"
-    counts[normalized] = counts.get(normalized, 0) + 1
-    occurrence = counts[normalized]
-    return normalized if occurrence == 1 else f"{normalized} ({occurrence})"
+    return operation_label(representative.op)
 
 
 def _product_kind(op: str) -> str | None:
@@ -253,10 +166,10 @@ def _node_display_labels(graph: OperationGraph) -> Dict[str, str]:
         terminal_ids = {node.node_id for node in terminals}
         for node in nodes:
             if node.node_id not in terminal_ids:
-                labels[node.node_id] = _operation_label(node.op)
+                labels[node.node_id] = operation_label(node.op)
         for terminal in terminals:
             label_nodes = nodes if len(terminals) == 1 else [terminal]
-            labels[terminal.node_id] = _unique_label(
+            labels[terminal.node_id] = unique_label(
                 _preferred_label(label_nodes, terminal), counts
             )
     return labels
@@ -285,7 +198,7 @@ def build_freecad_semantic_plan(
             continue
         body_node_id = node.inputs[0].node_id
         product_body_ids.add(body_node_id)
-        body_label = node_labels.get(body_node_id) or _operation_label(
+        body_label = node_labels.get(body_node_id) or operation_label(
             graph.get_node(body_node_id).op
             if graph.get_node(body_node_id) is not None
             else "body"
@@ -335,7 +248,7 @@ def build_freecad_semantic_plan(
         if result_node.node_id in product_body_ids:
             continue
         managed = _upstream_closure(graph, result_node.node_id)
-        result_label = node_labels.get(result_node.node_id) or _operation_label(
+        result_label = node_labels.get(result_node.node_id) or operation_label(
             result_node.op
         )
         topo_index = {

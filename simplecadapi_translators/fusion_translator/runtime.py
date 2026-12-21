@@ -23,6 +23,7 @@ from typing import Any
 import adsk.core
 import adsk.fusion
 from .display import check_display, display_state, prepare_view
+from .semantic import TreeNames
 from .expressions import Expressions, literal
 from . import features as native
 from . import curves as nurbs
@@ -282,6 +283,7 @@ class FusionGraphRebuilder:
         self.partial_shells = {k for n in nodes if n["op"]=="sew_faces_rshell" for k in n["inputs"]}
         self.grouped_edge_ids = {key for n in nodes if n["op"] in ("make_fillet_rsolid","make_chamfer_rsolid")
                                  for key in n["params"].get("selected_edge_node_ids",[]) if self.remaining[key]==1}
+        names = TreeNames(self.design.timeline, nodes)
         for node in nodes:
             op = node.get("op", "")
             self.remaining.subtract(node.get("inputs",[]))
@@ -289,6 +291,7 @@ class FusionGraphRebuilder:
             started = time.perf_counter()
             try:
                 result = self._emit(node)
+                names.record(node)
                 if op == "add_bspline_rsketch" and result.get("curves"):
                     self.sketch_segments[params["sketch_id"], params["entity_id"]] = result["curves"]
                 self.values[node["node_id"]] = result
@@ -338,10 +341,18 @@ class FusionGraphRebuilder:
         targets = [body for key in final_ids for body in self._bodies_from(self.values[key])]
         if final_ids and not targets:
             raise RuntimeError("No final body at the requested graph output")
+        names.apply()
         if targets:
             for body in list(self.component.bRepBodies):
                 if body not in targets:
-                    self.component.features.removeFeatures.add(body)
+                    origin = next((key for key, result in reversed(self.values.items())
+                                   if body in self._bodies_from(result)
+                                   or body == result.get("sheet") or body == result.get("guide_body")), None)
+                    removed = self.component.features.removeFeatures.add(body)
+                    names.removal(removed, origin)
+            for key in final_ids:
+                for body in self._bodies_from(self.values[key]):
+                    names.name_body(body, key)
         if placement:
             self._apply_placement(placement)
         _recompute(self.design)
@@ -2309,7 +2320,8 @@ class FusionGraphRebuilder:
                 arc_length += sum(a.distanceTo(b) for a,b in zip(pts,pts[1:])) * 10
         if not math.isclose(arc_length, expected, rel_tol=1e-4):
             raise ValueError(f"Native helix length {arc_length:g} mm disagrees with {expected:g} mm")
-        return {"entity":edge, "feature":feature, "helix_guide":list(ribbon.faces), "helix_start":start, "helix_end":end}
+        return dict(entity=edge, feature=feature, guide_body=ribbon, helix_guide=list(ribbon.faces),
+                    helix_start=start, helix_end=end)
 
     def _resolve_bodies(self, node, inputs):
         rows = []
@@ -3528,7 +3540,8 @@ class FusionGraphRebuilder:
             end.transformBy(transform)
             edge = self._helix_edge(ribbon, start, end)
             path = adsk.fusion.Path.create(edge, adsk.fusion.ChainedCurveOptions.noChainedCurves)
-            return dict(path=path, curves=[edge], helix_guide=list(ribbon.faces), helix_start=start, helix_end=end)
+            return dict(path=path, curves=[edge], guide_body=ribbon, helix_guide=list(ribbon.faces),
+                        helix_start=start, helix_end=end)
         for index, body in enumerate(result_bodies):
             body.name = str(node.get("node_id", "Transform"))[-70:] + " #{}".format(index + 1)
         self.bodies[node["node_id"]] = result_bodies
