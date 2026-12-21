@@ -35,7 +35,8 @@ def test_hidden_or_missing_result_is_not_a_visible_part():
 
 
 def test_fit_happens_after_drawing_and_before_export():
-    part = object()
+    sketch = NS(isVisible=True)
+    part = NS(rootComponent=NS(bRepBodies=NS(count=1), sketches=[sketch]))
     events = []
     camera = NS(isFitView=False)
 
@@ -48,9 +49,16 @@ def test_fit_happens_after_drawing_and_before_export():
     sdk = NS(core=core, doEvents=lambda: events.append("events"))
     with patch.dict(sys.modules, {"adsk": sdk, "adsk.core": core}):
         prepare_view(part)
+        assert not sketch.isVisible
         assert events.index("drawn") < events.index("framed")
         assert events[-1] == "events"
         assert camera.viewOrientation == 7 and not camera.isSmoothTransition
+        part.rootComponent.bRepBodies.count = 0
+        sketch.isVisible = True
+        prepare_view(part)
+        assert sketch.isVisible
         app.activeProduct = object()
+        part.rootComponent.bRepBodies.count = 1
         with pytest.raises(RuntimeError, match="Activate"):
             prepare_view(part)
+        assert sketch.isVisible

@@ -28,6 +28,12 @@ def prepare_view(design):
     view = app.activeViewport
     if not view or app.activeProduct != design:
         raise RuntimeError("Activate the Fusion part before preparing its view")
+    component = design.rootComponent
+    if component.bRepBodies.count:
+        # Unconsumed construction profiles may lie far outside the finished part.
+        for sketch in component.sketches:
+            if sketch.isVisible:
+                sketch.isVisible = False
     # Generate display meshes first. Fitting a stale viewport can frame only the origin.
     view.refresh()
     adsk.doEvents()
