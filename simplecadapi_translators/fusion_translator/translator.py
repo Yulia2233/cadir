@@ -140,9 +140,6 @@ def run(context):
         design = adsk.fusion.Design.cast(app.activeProduct)
         design.designType = adsk.fusion.DesignTypes.ParametricDesignType
         FusionGraphRebuilder(design).rebuild(part["graph"], part["expression_graph"], part["result_node_ids"])
-        if not design.computeAll():
-            raise RuntimeError("Fusion could not recompute the part")
-        app.activeViewport.fit()
     except Exception:
         doc.close(False)
         raise

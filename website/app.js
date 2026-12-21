@@ -125,9 +125,6 @@ function fusionCode(r){
   '    bind_rotations(payload)',
   '    part, = payload["definitions"]',
   '    FusionGraphRebuilder(design).rebuild(part["graph"],part["expression_graph"],part["result_node_ids"])',
-  '    if not design.computeAll():',
-  '        raise RuntimeError("Fusion recompute failed")',
-  '    app.activeViewport.fit()',
   'DATA = (', ...file.match(/.{1,90}/g).map(s=>'    "'+s+'"'), ')'
  ].join('\n')
  return [

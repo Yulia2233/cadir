@@ -22,6 +22,7 @@ from typing import Any
 
 import adsk.core
 import adsk.fusion
+from .display import check_display, display_state, prepare_view
 from .expressions import Expressions, literal
 from . import features as native
 from . import curves as nurbs
@@ -166,6 +167,7 @@ class FusionGraphRebuilder:
         self.pending_dimensions = {}
         self.bulk_bindings = 0
         self.progress_path = None
+        self.trace_geometry = False
 
     def rebuild(self, graph, expression_graph=None, final_ids=()):
         from .placement import datums
@@ -344,6 +346,16 @@ class FusionGraphRebuilder:
             self._apply_placement(placement)
         _recompute(self.design)
         bodies = [self.component.bRepBodies.item(index) for index in range(self.component.bRepBodies.count)]
+        if targets and not self.component.isBodiesFolderLightBulbOn:
+            self.component.isBodiesFolderLightBulbOn = True
+        if targets:
+            for body in bodies:
+                if not body.isLightBulbOn:
+                    body.isLightBulbOn = True
+        prepare_view(self.design)
+        display = display_state(self.design)
+        if targets:
+            check_display(display)
         if self.progress_path is not None:
             _write_json(self.progress_path, {
                 "status": "built", "completed_nodes": len(self.node_reports),
@@ -355,6 +367,7 @@ class FusionGraphRebuilder:
             "nodes": len(nodes),
             "mapped_nodes": len(self.node_reports) - len(self.node_errors),
             "body_count": len(bodies),
+            "display": display,
             "body_valid": [bool(body.isValid) for body in bodies],
             "timeline_count": int(self.design.timeline.count),
             "sketch_count": int(self.component.sketches.count),
@@ -3786,11 +3799,9 @@ def run_manifest_case(manifest_path, case_dir, case_name, *, trace_geometry=Fals
         local_archive = str(Path(staging.name) / "model.f3d")
         if not design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(local_archive)):
             raise RuntimeError("Fusion F3D export returned false")
-        shutil.copyfile(local_archive, f3d_path)
-        report.update(rebuild=rebuild, f3d_path=f3d_path,
+        report.update(rebuild=rebuild,
                       manifest_sha256=hashlib.sha256(Path(manifest_path).read_bytes()).hexdigest(),
-                      baseline_f3d_sha256=hashlib.sha256(Path(f3d_path).read_bytes()).hexdigest(),
-                      baseline_bodies=_bodies_valid(design), feature_tree_saved=True)
+                      baseline_bodies=_bodies_valid(design))
         elapsed("save_f3d")
         document.close(False)
         document = None
@@ -3801,6 +3812,12 @@ def run_manifest_case(manifest_path, case_dir, case_name, *, trace_geometry=Fals
         elapsed("reopen")
         if reopened_design is None:
             raise RuntimeError("F3D reopened without a Fusion design")
+        # Recompute can repair a blank archive in memory and mask a failed export.
+        report["initial_display"] = display_state(reopened_design)
+        check_display(report["initial_display"])
+        shutil.copyfile(local_archive, f3d_path)
+        report.update(f3d_path=f3d_path, feature_tree_saved=True,
+                      baseline_f3d_sha256=hashlib.sha256(Path(f3d_path).read_bytes()).hexdigest())
         _recompute(reopened_design)
         body_evidence = _bodies_valid(reopened_design)
         elapsed("recompute")
